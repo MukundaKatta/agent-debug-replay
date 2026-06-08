@@ -1,6 +1,7 @@
 """
 agent-debug-replay: Step-through replay of JSONL agent run traces.
 """
+
 from __future__ import annotations
 
 import json
@@ -37,7 +38,11 @@ class ReplayStep:
 
     @property
     def content(self) -> Any:
-        return self.data.get("content") or self.data.get("message") or self.data.get("output")
+        return (
+            self.data.get("content")
+            or self.data.get("message")
+            or self.data.get("output")
+        )
 
     def __repr__(self) -> str:
         return f"ReplayStep(index={self.index}, kind={self.kind!r})"
@@ -111,7 +116,12 @@ class DebugReplay:
     @classmethod
     def from_dicts(cls, records: list[dict[str, Any]]) -> "DebugReplay":
         steps = [
-            ReplayStep(index=i, kind=r.get("kind", StepKind.CUSTOM.value), data=r, raw=json.dumps(r))
+            ReplayStep(
+                index=i,
+                kind=r.get("kind", StepKind.CUSTOM.value),
+                data=r,
+                raw=json.dumps(r),
+            )
             for i, r in enumerate(records)
         ]
         return cls(steps)

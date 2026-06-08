@@ -1,7 +1,6 @@
 """Tests for agent-debug-replay."""
+
 import json
-import tempfile
-import os
 import pytest
 from agent_debug_replay import DebugReplay, ReplayStep, ReplayFilter, StepKind
 
@@ -158,7 +157,12 @@ def test_len():
 
 
 def test_replay_step_properties():
-    s = ReplayStep(index=0, kind="tool_call", data={"kind": "tool_call", "tool_name": "calc"}, raw="{}")
+    s = ReplayStep(
+        index=0,
+        kind="tool_call",
+        data={"kind": "tool_call", "tool_name": "calc"},
+        raw="{}",
+    )
     assert s.tool_name == "calc"
     assert s.timestamp is None
 
@@ -167,3 +171,37 @@ def test_from_string_skips_blank_lines():
     text = '{"kind":"message"}\n\n{"kind":"error"}'
     r = DebugReplay.from_string(text)
     assert r.total_steps == 2
+
+
+def test_step_kind_values():
+    assert StepKind.TOOL_CALL.value == "tool_call"
+    assert StepKind.ERROR.value == "error"
+    # StepKind is a str enum, so .value equals the member
+    assert StepKind.MESSAGE == "message"
+
+
+def test_filter_with_step_kind_enum_value():
+    r = make_replay()
+    f = ReplayFilter().only_kinds(StepKind.TOOL_CALL.value)
+    result = r.filter(f)
+    assert len(result) == 1
+    assert result[0].kind == "tool_call"
+
+
+def test_missing_kind_defaults_to_custom():
+    r = DebugReplay.from_dicts([{"content": "no kind here"}])
+    assert r.all_steps()[0].kind == StepKind.CUSTOM.value
+
+
+def test_seek_to_end_allowed():
+    r = make_replay()
+    r.seek(len(r))
+    assert r.at_end
+    assert r.current is None
+
+
+def test_replay_step_content_fallbacks():
+    msg = ReplayStep(index=0, kind="message", data={"message": "hi"}, raw="{}")
+    assert msg.content == "hi"
+    out = ReplayStep(index=1, kind="tool_result", data={"output": "res"}, raw="{}")
+    assert out.content == "res"

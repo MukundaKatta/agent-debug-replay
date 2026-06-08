@@ -116,11 +116,7 @@ class Step:
         }
         meta = data.get("meta")
         meta = dict(meta) if isinstance(meta, dict) else {}
-        attrs = {
-            k: v
-            for k, v in data.items()
-            if k not in _SPINE_FIELDS
-        }
+        attrs = {k: v for k, v in data.items() if k not in _SPINE_FIELDS}
         return cls(
             name=str(spine["name"]) if spine["name"] is not None else "",
             started_at=spine["started_at"],
@@ -250,7 +246,9 @@ class Replayer:
         captured outputs are no longer guaranteed to follow from the new
         upstream state."""
         if index < 0 or index >= len(self._steps):
-            raise IndexError(f"step index {index} out of range (len={len(self._steps)})")
+            raise IndexError(
+                f"step index {index} out of range (len={len(self._steps)})"
+            )
         new_steps: list[Step] = []
         for i, s in enumerate(self._steps):
             if i < index:
@@ -277,12 +275,22 @@ class Replayer:
             b = other._steps[i] if i < len(other._steps) else None
             if a is None:
                 differences.append(
-                    {"step_index": i, "field": "<step>", "before": None, "after": b.to_dict()}
+                    {
+                        "step_index": i,
+                        "field": "<step>",
+                        "before": None,
+                        "after": b.to_dict(),
+                    }
                 )
                 continue
             if b is None:
                 differences.append(
-                    {"step_index": i, "field": "<step>", "before": a.to_dict(), "after": None}
+                    {
+                        "step_index": i,
+                        "field": "<step>",
+                        "before": a.to_dict(),
+                        "after": None,
+                    }
                 )
                 continue
             differences.extend(_step_diff(i, a, b))
@@ -393,9 +401,7 @@ def _step_diff(idx: int, a: Step, b: Step) -> list[dict[str, Any]]:
         av = a.attrs.get(key)
         bv = b.attrs.get(key)
         if av != bv:
-            out.append(
-                {"step_index": idx, "field": key, "before": av, "after": bv}
-            )
+            out.append({"step_index": idx, "field": key, "before": av, "after": bv})
     # meta - flat, dotted
     a_meta_keys = set(a.meta.keys())
     b_meta_keys = set(b.meta.keys())
